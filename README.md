@@ -1,4 +1,18 @@
+<div align="center">
+
 # LunaFit
+
+**E-commerce Full Stack de moda fitness feminina**
+
+[Português](README.md) | [English](README.en.md) | [Loja online](https://lunafit-azure.vercel.app)
+
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript)
+![Prisma](https://img.shields.io/badge/Prisma-6.19-2D3748?logo=prisma)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql)
+
+</div>
 
 E-commerce de moda fitness feminina com catalogo, promocoes, contas de clientes,
 carrinho, pedidos, notificacoes e painel administrativo.
@@ -18,6 +32,59 @@ Producao: <https://lunafit-azure.vercel.app>
 - Resend para emails transacionais
 - Mercado Pago Payment Brick para Pix, cartao, boleto e pagamentos online
 - Melhor Envio para cotacao de frete com Correios e transportadoras
+
+## Arquitetura da solução
+
+```mermaid
+flowchart LR
+    C[Cliente] --> N[Next.js App Router]
+    A[Administrador] --> N
+    N --> F[Features e Route Handlers]
+    F --> P[Prisma]
+    P --> D[(PostgreSQL Neon)]
+    F --> G[Auth.js / Google]
+    F --> B[Vercel Blob]
+    F --> E[Resend]
+    F --> M[Mercado Pago]
+    F --> S[Melhor Envio]
+    M -->|Webhook| F
+    S -->|Webhook| F
+```
+
+Aplicação Full Stack organizada por funcionalidades, com rotas públicas, painel administrativo protegido e integrações externas. O diagrama é uma visão lógica, não uma topologia de infraestrutura auditada.
+
+## Modelagem de domínio
+
+```mermaid
+erDiagram
+    User ||--o{ CartItem : possui
+    Product ||--o{ CartItem : referencia
+    User ||--o{ Order : realiza
+    Order ||--o{ OrderItem : contem
+    Product o|--o{ OrderItem : referencia
+    Order ||--o{ OrderStatusEvent : registra
+    User ||--o{ CustomerNotification : recebe
+    Order o|--o{ CustomerNotification : origina
+```
+
+Recorte do schema Prisma: valores monetários em centavos inteiros, itens de pedido com dados históricos do produto, índices para consultas de pedidos e eventos, e campos separados para estados financeiro e logístico.
+
+## Contratos HTTP selecionados
+
+| Método | Rota | Finalidade |
+| --- | --- | --- |
+| GET | /api/products?active=true | Listar produtos ativos |
+| GET | /api/products | Listagem administrativa |
+| POST | /api/products | Criar produto com autorização administrativa e validação |
+| GET / POST | /api/auth/[...nextauth] | Handlers de autenticação |
+| POST | /api/webhooks/mercadopago | Receber eventos de pagamento |
+| POST | /api/webhooks/melhor-envio | Receber eventos logísticos |
+
+## Segurança e qualidade
+
+A inspeção estática identificou proteção do layout administrativo, controle de acesso na API de produtos, validação de assinatura nos handlers de webhook e atualização transacional de eventos logísticos. Esses mecanismos não equivalem a uma auditoria de segurança ou certificação de pagamentos.
+
+Use banco isolado e credenciais sandbox no desenvolvimento. Não execute migrações, seeds, limpeza de dados ou testes de pagamento contra a loja real. Nunca versione segredos ou dados de clientes.
 
 ## Estrutura
 
@@ -42,7 +109,7 @@ Producao: <https://lunafit-azure.vercel.app>
 npm install
 ```
 
-2. Crie o arquivo `.env.local` a partir de `.env.example` e configure:
+2. Para desenvolvimento, utilize exclusivamente um banco separado da produção. Crie o arquivo `.env.local` a partir de `.env.example` e configure:
 
 ```bash
 DATABASE_URL="postgresql://usuario:senha@host/banco?sslmode=require&connect_timeout=20&pool_timeout=30"
@@ -57,7 +124,7 @@ EMAIL_FROM="LunaFit <contato@seudominio.com>"
 MERCADO_PAGO_ACCESS_TOKEN="access-token-do-mercado-pago"
 MERCADO_PAGO_WEBHOOK_SECRET="assinatura-secreta-do-webhook"
 NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY="public-key-do-mercado-pago"
-NEXT_PUBLIC_APP_URL="https://lunafit-azure.vercel.app"
+NEXT_PUBLIC_APP_URL="http://127.0.0.1:3210"
 MELHOR_ENVIO_BASE_URL="https://sandbox.melhorenvio.com.br"
 MELHOR_ENVIO_ACCESS_TOKEN="token-oauth-do-melhor-envio"
 MELHOR_ENVIO_ORIGIN_POSTAL_CODE="60000000"
@@ -194,7 +261,7 @@ rastreio. Ao salvar, o cliente recebe notificacao e o pedido passa para enviado.
 
 ## Catalogo de demonstracao
 
-Para adicionar seis produtos ficticios com imagens, estoque, tamanhos, precos e promocoes:
+Somente em banco isolado de desenvolvimento, para adicionar seis produtos ficticios com imagens, estoque, tamanhos, precos e promocoes:
 
 ```bash
 npm run db:seed:demo
@@ -214,3 +281,11 @@ npm run lint
 npm run build
 npm run db:verify
 ```
+
+## Estado da validação e próximos passos
+
+Os comandos de verificação acima estão declarados no package.json; não foram executados nesta revisão documental. Não foi identificado script de testes automatizados nesse manifesto. Recomendações: CI de lint, typecheck e build em ambiente isolado; testes de checkout e webhooks em sandbox; revisão de segurança e privacidade; capturas reais com dados fictícios. A disponibilidade e o funcionamento da loja em produção não foram testados nesta revisão.
+
+## Autor
+
+[Wastênio da Silva Rocha](https://github.com/wastenio) · [LinkedIn](https://www.linkedin.com/in/wastenio-da-silva-rocha)
